@@ -8,6 +8,7 @@ class StapleIngredientAdmin(admin.ModelAdmin):
     list_display = (
         "name",
         "slug",
+        "state_note",
         "quality_tier",
         "calories_per_100g",
         "protein_per_100g",

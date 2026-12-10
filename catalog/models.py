@@ -17,6 +17,12 @@ class StapleIngredient(models.Model):
 
     name = models.CharField(max_length=120, unique=True)
     slug = models.SlugField(max_length=140, unique=True)
+    state_note = models.CharField(
+        max_length=200,
+        blank=True,
+        default="",
+        help_text="Form these per-100 g values describe, such as raw, dry, or drained.",
+    )
     quality_tier = models.PositiveSmallIntegerField(choices=QualityTier.choices)
     calories_per_100g = models.DecimalField(
         max_digits=6,

@@ -1,19 +1,46 @@
-"""Load pantry staples and one baseline price per store.
+"""Load pantry staples and baseline prices from data/staples_seed.csv.
 
-Nutrition figures are approximate USDA values per 100 g. Prices are
-illustrative retail baselines in project currency per 100 g. Re-running
-this command does not duplicate rows or overwrite existing records.
+Macros are USDA per-100 g values for the form in state_note. price_per_100g
+is a realistic Canadian budget price, in CAD, for that same form. The price
+is stored as one SEED_BASELINE row on each default store so every tier has a
+fallback. Re-running updates rows that differ and does not touch flyer prices
+or user overrides.
 """
 
-from decimal import Decimal
+import csv
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
 
-from django.core.management.base import BaseCommand
-from django.utils.text import slugify
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
+from django.utils import timezone
 
 from catalog.models import StapleIngredient
 from pricing.models import PriceRecord, Store
 
-STORES = [
+CSV_PATH = Path(settings.BASE_DIR) / "data" / "staples_seed.csv"
+
+REQUIRED_COLUMNS = (
+    "slug",
+    "name",
+    "state_note",
+    "quality_tier",
+    "calories_per_100g",
+    "protein_per_100g",
+    "carbs_per_100g",
+    "fat_per_100g",
+    "price_per_100g",
+)
+
+DECIMAL_FIELDS = (
+    "calories_per_100g",
+    "protein_per_100g",
+    "carbs_per_100g",
+    "fat_per_100g",
+    "price_per_100g",
+)
+
+STORES = (
     {
         "name": "ValueMart",
         "chain": "ValueCart",
@@ -32,181 +59,123 @@ STORES = [
         "store_tier": Store.Tier.TIER_3_SPECIALTY,
         "is_active_by_default": False,
     },
-]
-
-# prices: ValueMart, Everyday Grocer, Harvest Market
-STAPLES = [
-    {
-        "name": "Eggs",
-        "quality_tier": StapleIngredient.QualityTier.WHOLE,
-        "calories_per_100g": "143.00",
-        "protein_per_100g": "12.56",
-        "carbs_per_100g": "0.72",
-        "fat_per_100g": "9.51",
-        "prices": ("0.48", "0.65", "1.05"),
-    },
-    {
-        "name": "Chicken Breast",
-        "quality_tier": StapleIngredient.QualityTier.WHOLE,
-        "calories_per_100g": "120.00",
-        "protein_per_100g": "22.50",
-        "carbs_per_100g": "0.00",
-        "fat_per_100g": "2.62",
-        "prices": ("1.10", "1.45", "2.40"),
-    },
-    {
-        "name": "Potatoes",
-        "quality_tier": StapleIngredient.QualityTier.WHOLE,
-        "calories_per_100g": "77.00",
-        "protein_per_100g": "2.05",
-        "carbs_per_100g": "17.49",
-        "fat_per_100g": "0.09",
-        "prices": ("0.18", "0.26", "0.45"),
-    },
-    {
-        "name": "Bananas",
-        "quality_tier": StapleIngredient.QualityTier.WHOLE,
-        "calories_per_100g": "89.00",
-        "protein_per_100g": "1.09",
-        "carbs_per_100g": "22.84",
-        "fat_per_100g": "0.33",
-        "prices": ("0.16", "0.22", "0.38"),
-    },
-    {
-        "name": "Carrots",
-        "quality_tier": StapleIngredient.QualityTier.WHOLE,
-        "calories_per_100g": "41.00",
-        "protein_per_100g": "0.93",
-        "carbs_per_100g": "9.58",
-        "fat_per_100g": "0.24",
-        "prices": ("0.14", "0.20", "0.36"),
-    },
-    {
-        "name": "Dry Lentils",
-        "quality_tier": StapleIngredient.QualityTier.WHOLE,
-        "calories_per_100g": "352.00",
-        "protein_per_100g": "24.63",
-        "carbs_per_100g": "63.35",
-        "fat_per_100g": "1.06",
-        "prices": ("0.28", "0.38", "0.62"),
-    },
-    {
-        "name": "Canned Tuna",
-        "quality_tier": StapleIngredient.QualityTier.WHOLE,
-        "calories_per_100g": "116.00",
-        "protein_per_100g": "25.51",
-        "carbs_per_100g": "0.00",
-        "fat_per_100g": "0.82",
-        "prices": ("0.95", "1.25", "1.90"),
-    },
-    {
-        "name": "Frozen Spinach",
-        "quality_tier": StapleIngredient.QualityTier.WHOLE,
-        "calories_per_100g": "29.00",
-        "protein_per_100g": "3.63",
-        "carbs_per_100g": "4.21",
-        "fat_per_100g": "0.57",
-        "prices": ("0.35", "0.48", "0.80"),
-    },
-    {
-        "name": "Whole Milk",
-        "quality_tier": StapleIngredient.QualityTier.DAIRY_GRAIN,
-        "calories_per_100g": "61.00",
-        "protein_per_100g": "3.15",
-        "carbs_per_100g": "4.80",
-        "fat_per_100g": "3.25",
-        "prices": ("0.14", "0.18", "0.32"),
-    },
-    {
-        "name": "Plain Yogurt",
-        "quality_tier": StapleIngredient.QualityTier.DAIRY_GRAIN,
-        "calories_per_100g": "61.00",
-        "protein_per_100g": "3.47",
-        "carbs_per_100g": "4.66",
-        "fat_per_100g": "3.25",
-        "prices": ("0.28", "0.42", "0.75"),
-    },
-    {
-        "name": "Cheddar Cheese",
-        "quality_tier": StapleIngredient.QualityTier.DAIRY_GRAIN,
-        "calories_per_100g": "403.00",
-        "protein_per_100g": "22.87",
-        "carbs_per_100g": "1.28",
-        "fat_per_100g": "33.14",
-        "prices": ("1.15", "1.55", "2.40"),
-    },
-    {
-        "name": "Rolled Oats",
-        "quality_tier": StapleIngredient.QualityTier.DAIRY_GRAIN,
-        "calories_per_100g": "379.00",
-        "protein_per_100g": "13.15",
-        "carbs_per_100g": "67.70",
-        "fat_per_100g": "6.52",
-        "prices": ("0.32", "0.46", "0.78"),
-    },
-    {
-        "name": "White Rice",
-        "quality_tier": StapleIngredient.QualityTier.DAIRY_GRAIN,
-        "calories_per_100g": "365.00",
-        "protein_per_100g": "7.13",
-        "carbs_per_100g": "79.95",
-        "fat_per_100g": "0.66",
-        "prices": ("0.18", "0.28", "0.48"),
-    },
-    {
-        "name": "Whole Wheat Bread",
-        "quality_tier": StapleIngredient.QualityTier.DAIRY_GRAIN,
-        "calories_per_100g": "247.00",
-        "protein_per_100g": "12.95",
-        "carbs_per_100g": "41.29",
-        "fat_per_100g": "4.20",
-        "prices": ("0.38", "0.55", "0.95"),
-    },
-    {
-        "name": "Dry Pasta",
-        "quality_tier": StapleIngredient.QualityTier.DAIRY_GRAIN,
-        "calories_per_100g": "371.00",
-        "protein_per_100g": "13.04",
-        "carbs_per_100g": "74.67",
-        "fat_per_100g": "1.51",
-        "prices": ("0.22", "0.32", "0.55"),
-    },
-    {
-        "name": "Peanut Butter",
-        "quality_tier": StapleIngredient.QualityTier.PROCESSED,
-        "calories_per_100g": "588.00",
-        "protein_per_100g": "25.09",
-        "carbs_per_100g": "19.56",
-        "fat_per_100g": "50.39",
-        "prices": ("0.55", "0.75", "1.25"),
-    },
-    {
-        "name": "Instant Ramen",
-        "quality_tier": StapleIngredient.QualityTier.PROCESSED,
-        "calories_per_100g": "436.00",
-        "protein_per_100g": "9.00",
-        "carbs_per_100g": "60.26",
-        "fat_per_100g": "17.30",
-        "prices": ("0.22", "0.35", "0.60"),
-    },
-    {
-        "name": "Beef Hot Dogs",
-        "quality_tier": StapleIngredient.QualityTier.PROCESSED,
-        "calories_per_100g": "322.00",
-        "protein_per_100g": "11.69",
-        "carbs_per_100g": "2.74",
-        "fat_per_100g": "29.03",
-        "prices": ("0.70", "0.95", "1.50"),
-    },
-]
+)
 
 
 class Command(BaseCommand):
-    help = "Load staple ingredients and baseline store prices. Safe to run more than once."
+    help = "Create or update staple ingredients and baseline store prices from data/staples_seed.csv."
 
     def handle(self, *args, **options):
+        rows = self._read_rows()
+        stores, stores_created = self._sync_stores()
+
+        ingredients_created = 0
+        ingredients_updated = 0
+        ingredients_unchanged = 0
+        prices_created = 0
+        prices_updated = 0
+        prices_unchanged = 0
+
+        for row in rows:
+            ingredient, status = self._sync_ingredient(row)
+            if status == "created":
+                ingredients_created += 1
+            elif status == "updated":
+                ingredients_updated += 1
+            else:
+                ingredients_unchanged += 1
+
+            for store in stores:
+                price_status = self._sync_baseline_price(
+                    ingredient,
+                    store,
+                    row["price_per_100g"],
+                )
+                if price_status == "created":
+                    prices_created += 1
+                elif price_status == "updated":
+                    prices_updated += 1
+                else:
+                    prices_unchanged += 1
+
+        self.stdout.write(
+            self.style.SUCCESS(
+                "Seed complete. "
+                f"Ingredients: {ingredients_created} created, "
+                f"{ingredients_updated} updated, "
+                f"{ingredients_unchanged} unchanged "
+                f"({len(rows)} in CSV). "
+                f"Stores: {stores_created} created, {len(stores)} ready. "
+                f"Baseline prices: {prices_created} created, "
+                f"{prices_updated} updated, "
+                f"{prices_unchanged} unchanged."
+            )
+        )
+
+    def _read_rows(self):
+        if not CSV_PATH.exists():
+            raise CommandError(f"Missing seed file: {CSV_PATH}")
+
+        with CSV_PATH.open(newline="", encoding="utf-8") as handle:
+            reader = csv.DictReader(handle)
+            fieldnames = reader.fieldnames or []
+            missing = [column for column in REQUIRED_COLUMNS if column not in fieldnames]
+            if missing:
+                raise CommandError(
+                    "Seed CSV is missing columns: " + ", ".join(missing)
+                )
+
+            rows = []
+            seen_slugs = set()
+            for line_number, raw in enumerate(reader, start=2):
+                row = {
+                    column: (raw.get(column) or "").strip()
+                    for column in REQUIRED_COLUMNS
+                }
+                if not any(row.values()):
+                    continue
+                if not row["slug"] or not row["name"]:
+                    raise CommandError(
+                        f"Line {line_number}: slug and name are required."
+                    )
+                if row["slug"] in seen_slugs:
+                    raise CommandError(f"Line {line_number}: duplicate slug {row['slug']}.")
+                seen_slugs.add(row["slug"])
+
+                try:
+                    quality_tier = int(row["quality_tier"])
+                except ValueError as exc:
+                    raise CommandError(
+                        f"Line {line_number}: quality_tier must be an integer."
+                    ) from exc
+                if quality_tier not in StapleIngredient.QualityTier.values:
+                    raise CommandError(
+                        f"Line {line_number}: quality_tier must be 1, 2, or 3."
+                    )
+
+                parsed = {
+                    "slug": row["slug"],
+                    "name": row["name"],
+                    "state_note": row["state_note"],
+                    "quality_tier": quality_tier,
+                }
+                for field in DECIMAL_FIELDS:
+                    try:
+                        parsed[field] = Decimal(row[field])
+                    except InvalidOperation as exc:
+                        raise CommandError(
+                            f"Line {line_number}: {field} must be a decimal."
+                        ) from exc
+                    if parsed[field] < 0:
+                        raise CommandError(
+                            f"Line {line_number}: {field} cannot be negative."
+                        )
+                rows.append(parsed)
+        return rows
+
+    def _sync_stores(self):
         stores = []
-        stores_created = 0
+        created_count = 0
         for spec in STORES:
             store, created = Store.objects.get_or_create(
                 name=spec["name"],
@@ -217,44 +186,61 @@ class Command(BaseCommand):
                 },
             )
             stores.append(store)
-            stores_created += int(created)
+            created_count += int(created)
+        return stores, created_count
 
-        ingredients_created = 0
-        prices_created = 0
-        for spec in STAPLES:
-            ingredient, created = StapleIngredient.objects.get_or_create(
-                slug=slugify(spec["name"]),
-                defaults={
-                    "name": spec["name"],
-                    "quality_tier": spec["quality_tier"],
-                    "calories_per_100g": Decimal(spec["calories_per_100g"]),
-                    "protein_per_100g": Decimal(spec["protein_per_100g"]),
-                    "carbs_per_100g": Decimal(spec["carbs_per_100g"]),
-                    "fat_per_100g": Decimal(spec["fat_per_100g"]),
-                },
-            )
-            ingredients_created += int(created)
-
-            for store, price in zip(stores, spec["prices"], strict=True):
-                _, price_created = PriceRecord.objects.get_or_create(
-                    ingredient=ingredient,
-                    store=store,
-                    source=PriceRecord.Source.SEED_BASELINE,
-                    defaults={
-                        "price_per_100g": Decimal(price),
-                        "is_flyer_deal": False,
-                    },
-                )
-                prices_created += int(price_created)
-
-        self.stdout.write(
-            self.style.SUCCESS(
-                "Seed complete. "
-                f"Staples created: {ingredients_created} "
-                f"(total {StapleIngredient.objects.count()}). "
-                f"Stores created: {stores_created} "
-                f"(total {Store.objects.count()}). "
-                f"Baseline prices created: {prices_created} "
-                f"(total {PriceRecord.objects.filter(source=PriceRecord.Source.SEED_BASELINE).count()})."
-            )
+    def _sync_ingredient(self, row):
+        defaults = {
+            "name": row["name"],
+            "state_note": row["state_note"],
+            "quality_tier": row["quality_tier"],
+            "calories_per_100g": row["calories_per_100g"],
+            "protein_per_100g": row["protein_per_100g"],
+            "carbs_per_100g": row["carbs_per_100g"],
+            "fat_per_100g": row["fat_per_100g"],
+        }
+        ingredient, created = StapleIngredient.objects.get_or_create(
+            slug=row["slug"],
+            defaults=defaults,
         )
+        if created:
+            return ingredient, "created"
+        if self._apply(ingredient, defaults):
+            return ingredient, "updated"
+        return ingredient, "unchanged"
+
+    def _sync_baseline_price(self, ingredient, store, price):
+        record, created = PriceRecord.objects.get_or_create(
+            ingredient=ingredient,
+            store=store,
+            source=PriceRecord.Source.SEED_BASELINE,
+            defaults={
+                "price_per_100g": price,
+                "is_flyer_deal": False,
+            },
+        )
+        if created:
+            return "created"
+
+        price_changed = record.price_per_100g != price
+        if not price_changed and not record.is_flyer_deal:
+            return "unchanged"
+
+        record.price_per_100g = price
+        record.is_flyer_deal = False
+        update_fields = ["price_per_100g", "is_flyer_deal"]
+        if price_changed:
+            record.recorded_at = timezone.now()
+            update_fields.append("recorded_at")
+        record.save(update_fields=update_fields)
+        return "updated"
+
+    def _apply(self, instance, defaults):
+        changed_fields = []
+        for field, value in defaults.items():
+            if getattr(instance, field) != value:
+                setattr(instance, field, value)
+                changed_fields.append(field)
+        if changed_fields:
+            instance.save(update_fields=changed_fields)
+        return changed_fields

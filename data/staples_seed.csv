@@ -1,0 +1,36 @@
+slug,name,state_note,quality_tier,calories_per_100g,protein_per_100g,carbs_per_100g,fat_per_100g,price_per_100g
+chicken-breast,Chicken Breast,"raw, skinless, boneless",1,120.00,22.50,0.00,2.62,1.49
+chicken-thighs,Chicken Thighs,"raw, skinless, boneless",1,121.00,19.70,0.00,4.12,1.29
+lean-ground-beef,Lean Ground Beef,"raw, 90% lean",1,176.00,20.00,0.00,10.00,1.39
+eggs,Eggs,"whole, raw",1,143.00,12.56,0.72,9.51,0.90
+cottage-cheese,Cottage Cheese,2% milkfat,2,81.00,10.45,4.76,2.27,0.89
+milk-2,2% Milk,"fluid, 2% milkfat",2,50.00,3.30,4.80,1.98,0.16
+greek-yogurt-0,0% Plain Greek Yogurt,"plain, nonfat",2,59.00,10.19,3.60,0.39,0.79
+rolled-oats,Rolled Oats,dry,2,379.00,13.15,67.70,6.52,0.36
+white-rice,White Rice,"dry, long-grain",2,365.00,7.13,79.95,0.66,0.28
+brown-rice,Brown Rice,"dry, long-grain",2,367.00,7.54,76.25,3.20,0.34
+pasta,Pasta,"dry, enriched",2,371.00,13.04,74.67,1.51,0.28
+potatoes,Potatoes,"raw, flesh and skin",1,77.00,2.05,17.49,0.09,0.18
+sweet-potatoes,Sweet Potatoes,"raw, unprepared",1,86.00,1.57,20.12,0.05,0.32
+canned-tuna,Canned Tuna,"light, canned in water, drained",1,116.00,25.51,0.00,0.82,1.35
+canned-salmon,Canned Salmon,"pink, canned, drained solids",1,138.00,23.10,0.00,5.02,2.85
+black-beans,Black Beans,dry,1,341.00,21.60,62.36,1.42,0.36
+chickpeas,Chickpeas,dry,1,378.00,20.47,62.95,6.04,0.42
+red-lentils,Red Lentils,dry,1,352.00,24.63,63.35,1.06,0.38
+firm-tofu,Firm Tofu,"raw, firm, calcium-set",1,144.00,17.30,2.78,8.72,0.74
+peanut-butter,Peanut Butter,"smooth, unsalted",3,598.00,22.21,22.31,51.36,0.65
+olive-oil,Olive Oil,salad or cooking,3,884.00,0.00,0.00,100.00,1.20
+frozen-broccoli,Frozen Broccoli,"frozen, chopped, unprepared",1,26.00,2.81,4.78,0.29,0.53
+frozen-mixed-vegetables,Frozen Mixed Vegetables,"frozen, unprepared",1,65.00,2.63,13.15,0.45,0.40
+frozen-berries,Frozen Berries,"frozen, unsweetened; equal-part strawberry, blueberry, and raspberry",1,47.00,0.87,11.37,0.43,1.15
+bananas,Bananas,raw,1,89.00,1.09,22.84,0.33,0.17
+apples,Apples,"raw, with skin",1,52.00,0.26,13.81,0.17,0.44
+carrots,Carrots,raw,1,41.00,0.93,9.58,0.24,0.26
+onions,Onions,raw,1,40.00,1.10,9.34,0.10,0.22
+green-cabbage,Green Cabbage,raw,1,25.00,1.28,5.80,0.10,0.17
+whole-wheat-bread,Whole Wheat Bread,commercially prepared,2,252.00,12.50,42.70,3.50,0.58
+all-purpose-flour,All-Purpose Flour,"white, enriched",2,364.00,10.33,76.31,0.98,0.24
+canned-diced-tomatoes,Canned Diced Tomatoes,"canned, packed in tomato juice",3,16.00,0.80,3.50,0.30,0.21
+frozen-spinach,Frozen Spinach,"frozen, unprepared",1,29.00,3.63,4.21,0.57,0.77
+cheddar-cheese,Cheddar Cheese,block,2,403.00,24.90,1.28,33.14,1.49
+pork-shoulder,Pork Shoulder,"raw, Boston butt, lean and fat",1,186.00,17.42,0.00,12.36,0.89
