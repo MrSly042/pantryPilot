@@ -1,0 +1,26 @@
+# Python / Virtual Environment
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+ENV/
+*.egg-info/
+dist/
+build/
+
+# Django
+*.sqlite3
+*.log
+local_settings.py
+/media/
+/staticfiles/
+
+# Environment & IDE
+.env
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+.idea/
+.DS_Store
